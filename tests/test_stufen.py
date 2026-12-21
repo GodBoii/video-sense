@@ -32,7 +32,7 @@ from test_bewegungsbild import B, H, form, ueberdeckung  # noqa: E402
 AUS = os.path.join(HIER, "aus_stufen")
 SEK = 3
 FENSTER_S = 0.2
-HINTERGRUND = os.path.join(os.path.dirname(HIER), "ab", "quellen", "fremd", "tt-dbrmotion-9920.mp4")
+HINTERGRUND = os.environ.get("VIDEO_SENSE_BG_VIDEO", "")  # optional: any ordinary short video used as moving background
 
 
 # ---------------------------------------------------------------- Formen
