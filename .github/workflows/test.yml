@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: FedericoCarboni/setup-ffmpeg@v3
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Tests with checks
+        shell: bash
+        run: |
+          set -e
+          python tests/test_anker.py
+          python ab/tests/test_geschmack.py
+      # These scripts print scores but have no pass/fail threshold yet:
+      # the run only catches crashes. Adding thresholds is a welcome contribution.
+      - name: Noise tests (crash check only)
+        shell: bash
+        run: |
+          set -e
+          python tests/test_bewegungsbild.py
+          python tests/test_wechselbild.py
+          python tests/test_wandern.py
+          python tests/test_stufen.py

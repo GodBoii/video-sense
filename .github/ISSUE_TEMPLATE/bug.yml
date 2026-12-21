@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work or gives a wrong result
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The exact command and the error message or the relevant part of the output.
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: "Windows 11, Python 3.11, ffmpeg 7.1"
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Please don't upload videos you don't have the rights to. A description or a link to a public video is enough.
