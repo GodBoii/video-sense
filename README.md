@@ -1,4 +1,4 @@
-# VideoErleben
+# video-sense
 
 Werkzeuge, mit denen ein Sprachmodell (hier Claude) ein Video **als Ganzes** verstehen kann statt Bild für Bild: Ablauf, Bewegung, Tempo, Schnittrhythmus, Ton und Stimmung. Das Programm misst die Fakten und legt Bilder an, das Deuten macht das Modell selbst.
 
