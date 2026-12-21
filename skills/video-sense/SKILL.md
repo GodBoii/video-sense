@@ -1,0 +1,71 @@
+---
+name: video-sense
+description: Understand a video as a whole (flow, motion, pacing, cut rhythm, beat, sound, mood) instead of frame by frame. A local tool measures the facts (cuts, motion curve, BPM, cuts on the beat, loudness, transcript with word times, hidden shapes in noise) and writes a report plus images (timeline, frame strips, cut transitions); you then look at the images and write the experience. Use when the user shares a video file or link (TikTok, Instagram Reel, YouTube, mp4) and asks "look at this video/reel/edit", "what happens in it", "how does it feel", "what makes it good", wants motion-design or edit inspiration, or suspects text/shapes hidden in noise or flicker. Also for analysing pacing, cut rhythm and music sync of a video.
+license: MIT
+compatibility: Needs Python 3.9+, ffmpeg and ffprobe on PATH. yt-dlp only for video links. Ollama (model lfm3-omni) optional. Works on Windows, macOS, Linux; no GPU needed for --nur-anker.
+---
+
+# video-sense
+
+You cannot play video. This skill gives you measurements and pictures of a video; **you** look at them and write what watching it is like. The tool measures, you experience and interpret. Do not delegate the interpretation to a small helper model (it writes the same "modern, minimalistic, energetic" for every video).
+
+All scripts live in the repository root, two folders above this file: `${CLAUDE_SKILL_DIR}/../..` (in other tools: the directory that contains `scripts/run.py`). Call it `<ROOT>` below.
+
+## 1. Setup check (once)
+
+Run `python <ROOT>/scripts/run.py --help`. If it says "not set up yet", run the setup (system Python 3.9+):
+
+- Windows: `powershell -File <ROOT>\scripts\setup.ps1`
+- macOS / Linux: `sh <ROOT>/scripts/setup.sh`
+
+It creates `.venv`, installs `requirements.txt` and prints hints for missing `ffmpeg` (required), `yt-dlp` (only for links) and Ollama (optional). Relay missing required tools to the user; do not install system software without asking. The first run downloads a speech model (~460 MB); `--ohne-sprache` skips it.
+
+## 2. Measure
+
+```
+python <ROOT>/scripts/run.py "<video file or URL>" --nur-anker
+```
+
+- 15 to 40 s for a short reel, no GPU. Prints `BERICHT: <folder>/bericht.md` and `UEBERSICHT: <folder>/zeitachse.png`.
+- Options: `--ohne-sprache` (no transcript), `--ohne-klang` (no listening model), `--ohne-verborgen` (skip hidden-shape search), `--song "Title - Artist"` (when the platform does not provide the song), `--ausgabe <dir>`.
+- Links need `yt-dlp`. Without it the tool says so; ask the user for the file instead.
+- Videos longer than about 3 minutes: measure first, then ask which part matters.
+- Output language of the report is German (labels like "Schnitte", "Gehoert"); read it normally. Write your answer in the user's language.
+
+## 3. Look (in this order)
+
+1. `bericht.md`: length, cuts, rhythm, BPM, cuts on the beat, speech, scene table. Details on every section: `references/report-guide.md`.
+2. `zeitachse.png`: the motion curve is the video's pulse. Where are bursts and pauses, at what spacing? For videos with few cuts this is the real rhythm.
+3. `streifen/szene_XX.jpg`: frame sequence with timestamps. Up to ~30 s of video look at all; beyond that the scenes at peaks and valleys of the curve plus start and end.
+4. For edits: `uebergaenge/schnitt_XX.jpg` (frames right around a cut; the idea of a transition lives there).
+5. `bewegungsbilder/...`: **always look when the frame strips show only noise, grain or a uniform pattern.** Then a shape or text may exist only in the motion. See `references/hidden-shapes.md`.
+6. `spuren/` only for scenes under ~3 s.
+
+Reading motion from stills: blur means speed and its direction is the direction of motion; sharp after blurred means something arrives and locks in; compare position and size of the same element across frames; combine with the camera column (zoom, pan) and the curve. Say so when something cannot be read safely.
+
+## 4. Write
+
+Only after looking.
+
+- **First impression** in 2-3 sentences: what kind of thing is this, how does it feel, what is it related to. Concrete and in your own words.
+- **The flow as experience**, with times: the 3-5 moments that matter, not one paragraph per scene. What comes, what it does to you, where it tips.
+- **What carries it:** the one idea or trick without which the video would be ordinary.
+- **Take-aways** (for design reels/edits): 2-4 transferable tricks, each with time and measured value. Inspiration, never copying.
+
+Rules:
+
+- **Every feeling needs a cause in the video.** Not "feels calm" but "feels calm because nothing is cut hard: everything comes out of blur and goes back into it".
+- **Comparisons instead of adjectives.** An everyday image or a related work says more than "dynamic". Words like modern, minimalistic, dynamic, energetic, futuristic, clean only with the evidence in the same sentence.
+- **Say what separates this video from others of its kind.** If the sentence would fit the next reel too, it is too general.
+- **Keep measured, seen and interpreted apart.** Measurements are the truth about tempo and rhythm. Mark interpretation as interpretation. Music is known only as beat, loudness and a rough category: never pretend to have heard it; mark the "Gehoert" line as an estimate by a small model.
+- **Sound claims by reliability** (details in `references/report-guide.md`): transcript with times and the measured sound values are reliable; "image and sound" sync share is only a rough indicator (chance alone gives 60-70 % in dense music); the "Gehoert" line is rough, quotes may be invented unless the timed transcript confirms them.
+- **End with 2-3 statements to confirm** instead of open questions, e.g. "The moment at 0:07 would grab me most because ... Does that fit?"
+
+## 5. Limits
+
+- No moving picture: motion is reconstructed from frame sequences and numbers. Scenes under 0.3 s may slip through; look at `uebergaenge/`.
+- Hardly any listening (beat, loudness, words, rough category). How the music sounds in detail and when it drops: unknown.
+- Hidden shapes (numbers measured on generated test videos): solid shapes 0.88-0.99 overlap (IoU); text reliable from ~60 px letter height, 0.66-0.81 at 30 px; lines thinner than 10 px ~0.6; flicker in alternating phase is lost if the recording has fewer frames per second than the flicker; no false alarms on 37 ordinary short videos, but heavy compression (crf 32+) and weak flicker count as "not hidden" although something is there.
+- Developed and tested on Windows; macOS/Linux paths are written to work but have had less testing.
+
+Further: `references/hidden-shapes.md`, `references/report-guide.md`, `references/optional-extras.md` (helper model, taste trainer, scrolling reels, tests).

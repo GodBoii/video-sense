@@ -1,0 +1,15 @@
+{
+  "name": "video-sense",
+  "owner": { "name": "clean09", "url": "https://github.com/clean09" },
+  "description": "video-sense: video understanding skill for AI coding agents",
+  "plugins": [
+    {
+      "name": "video-sense",
+      "source": "./",
+      "description": "Measure a video (cuts, motion, beat, sound, hidden shapes) and let the agent experience and describe it.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["video", "analysis", "skill"]
+    }
+  ]
+}

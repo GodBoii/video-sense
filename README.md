@@ -4,6 +4,38 @@ Tools that let a language model (here: Claude) understand a video **as a whole**
 
 Code comments and the program's output are in German.
 
+## Install as a skill
+
+video-sense ships as an [Agent Skill](https://agentskills.io) (`skills/video-sense/SKILL.md`), so an AI coding agent can measure and describe videos for you. Prerequisites: Python 3.9+, `ffmpeg` (required), `yt-dlp` (only for links), optionally Ollama with `lfm3-omni`.
+
+**Claude Code (plugin, recommended)**
+
+```
+/plugin marketplace add clean09/video-sense
+/plugin install video-sense@video-sense
+```
+
+**Claude Code (manual)**: clone the whole repository (the skill uses the scripts next to it) and link or copy the skill folder:
+
+```
+git clone https://github.com/clean09/video-sense ~/video-sense
+ln -s ~/video-sense/skills/video-sense ~/.claude/skills/video-sense      # personal skill (all projects)
+# or: .claude/skills/video-sense inside a project; Windows: mklink /D or copy the folder
+```
+
+If you copy instead of link, keep the repository where it is and tell the agent its path; the skill finds the scripts at `<skill folder>/../..`.
+
+**Other tools** (OpenAI Codex, GitHub Copilot, Cursor and others that read the open SKILL.md format): clone the repository and point the tool's skills folder at `skills/video-sense`, for example `~/.agents/skills/` or `.agents/skills/` (Codex), `.github/skills/` or `~/.copilot/skills/` (Copilot), `.cursor/skills/` (Cursor). Check your tool's documentation for the current path.
+
+**Setup (once, any of the routes)**
+
+```
+python scripts/setup.py          # Windows: py scripts\setup.py   (or scripts\setup.ps1; macOS/Linux: sh scripts/setup.sh)
+python scripts/run.py <video file or link> --nur-anker
+```
+
+`setup.py` creates `.venv`, installs `requirements.txt` and checks for ffmpeg, yt-dlp and Ollama. `run.py` is the single command on every OS; extra modes: `run.py bewegung ...` (hidden shapes), `run.py echt ...`, `run.py test`. Set `VIDEO_SENSE_OUT` to change the output folder.
+
 ## What it measures
 
 - **Cuts and rhythm:** scenes, cut intervals, a motion curve as the video's "pulse" (`anker.py`, `erleben.py`)
@@ -43,7 +75,7 @@ The noise tests generate their own videos. Measured scores (overlap of the found
 
 ## Limitations
 
-- Developed and tested on Windows with Python 3.10+.
+- Developed and tested on Windows with Python 3.10+. macOS and Linux are expected to work but have had less testing.
 - The helper model (without `--nur-anker`) and the A-or-B embeddings additionally need OpenVINO or PyTorch and download models.
 - The program cannot really listen: music is only known as tempo, loudness and a rough category.
 

@@ -7,7 +7,9 @@ Ablauf: (URL laden) -> Anker messen (anker.py) -> Erlebnisstrom (strom.py) -> be
 import argparse
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -29,6 +31,9 @@ def hole_video(quelle, ausgabe_basis):
         ordner.mkdir(parents=True, exist_ok=True)
         ziel = ordner / "quelle.mp4"
         if not ziel.exists():
+            if shutil.which("yt-dlp") is None:
+                sys.exit("yt-dlp nicht gefunden (yt-dlp is not installed). Fuer Links bitte installieren "
+                         "(pip install yt-dlp, oder https://github.com/yt-dlp/yt-dlp) oder eine Videodatei angeben.")
             print("Lade Video ...")
             subprocess.run(["yt-dlp", "-q", "--no-playlist", "-f", "bv*[height<=1080]+ba/b[height<=1080]/b",
                             "--merge-output-format", "mp4", "-o", str(ordner / "quelle.%(ext)s"), quelle], check=True)
@@ -58,6 +63,8 @@ def hole_angaben(quelle, ordner):
     try:
         if datei.exists():
             ANGABEN.update(json.loads(datei.read_text(encoding="utf-8")))
+            return
+        if shutil.which("yt-dlp") is None:
             return
         aus = subprocess.run(["yt-dlp", "-q", "--no-playlist", "--skip-download", "-J", quelle],
                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
@@ -367,7 +374,7 @@ def main():
     a = p.parse_args()
 
     t0 = time.time()
-    video, ordner = hole_video(a.quelle, PROJEKT / "ausgabe")
+    video, ordner = hole_video(a.quelle, Path(os.environ.get("VIDEO_SENSE_OUT") or PROJEKT / "ausgabe"))
     if a.ausgabe:
         ordner = Path(a.ausgabe).resolve()
     ordner.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,25 @@
+# Reading bericht.md and the sound sections
+
+Output folder: `<ROOT>/ausgabe/<name>/` (or `$VIDEO_SENSE_OUT`). Files: `bericht.md`, `zeitachse.png`, `anker.json` (raw numbers), `streifen/`, `uebergaenge/`, `spuren/`, `bewegungsbilder/`, `quelle.json` (platform info for links).
+
+## Sections of the report
+
+- Basics: duration, fps, number of scenes, average scene length, cut interval spread.
+- Rhythm: cut tempo and regularity; a motion curve summary.
+- Beat: BPM and the share of cuts that fall on the beat, with a chance comparison.
+- Camera column per scene: zoom, pan, static.
+- Speech: transcript, language.
+- Sound: measured values, text with times, "Gehoert".
+- Hidden shapes: verdict per checked section.
+- "Bilder zum Ansehen": paths of the image folders.
+
+## Song (links)
+
+TikTok links: title and artist appear in the line "Song", plus creator and description (saved in `quelle.json`). Instagram: only creator and description. Read the song from the platform page and pass `--song "Title - Artist"`. If a song is named, look it up briefly on the web and mark that as looked up, not heard. "original sound" means the creator's own audio, no named song.
+
+## Sound, by reliability
+
+1. **Text with times** (sung/spoken words with timestamps): most important for music edits. Compare with the timestamps of the frame strips: does a word appear on screen when it is sung? Singing can be misheard.
+2. **Sound measurements** (dark/bright, bass share, percussive share, events per second, dynamics): reliable.
+3. **Image and sound** (share of image events on a sound event, with a chance comparison): only a rough indicator. Dense music hits 60-70 % by chance; a lyric animation came out as "hardly". Never use it as proof that a video "sits on the sound" or not.
+4. **Gehoert** (description by the local listening model LFM3-Omni in Ollama): rough classification is usable (music, speech or both; spoken, sung, rapped; kind of music). Instruments sound the same for almost every clip, quoted words can be invented, and it says nothing reliable about the course (drops, pauses). Quote only what "Text mit Zeiten" confirms. If Ollama is not running the line is absent.

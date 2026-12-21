@@ -1,0 +1,10 @@
+{
+  "name": "video-sense",
+  "version": "0.1.0",
+  "description": "Let an AI agent understand a video as a whole: cuts, motion, beat, sound, transcript and hidden shapes in noise are measured; the agent looks at the images and writes the experience.",
+  "author": { "name": "clean09", "url": "https://github.com/clean09" },
+  "homepage": "https://github.com/clean09/video-sense",
+  "repository": "https://github.com/clean09/video-sense",
+  "license": "MIT",
+  "keywords": ["video", "analysis", "skill", "motion", "editing", "ffmpeg"]
+}
