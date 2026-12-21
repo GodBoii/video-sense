@@ -1,31 +1,33 @@
 # video-sense
 
-Werkzeuge, mit denen ein Sprachmodell (hier Claude) ein Video **als Ganzes** verstehen kann statt Bild für Bild: Ablauf, Bewegung, Tempo, Schnittrhythmus, Ton und Stimmung. Das Programm misst die Fakten und legt Bilder an, das Deuten macht das Modell selbst.
+Tools that let a language model (here: Claude) understand a video **as a whole** instead of frame by frame: flow, motion, pacing, cut rhythm, sound and mood. The program measures the facts and prepares images; the interpretation is left to the model.
 
-## Was es misst
+Code comments and the program's output are in German.
 
-- **Schnitte und Rhythmus:** Szenen, Schnittabstände, Bewegungskurve als „Puls“ des Videos (`anker.py`, `erleben.py`)
-- **Ton:** Tempo (BPM), Schnitte auf dem Beat, Klang-Messwerte, Transkript mit Wortzeiten (faster-whisper), optional eine grobe Hör-Einordnung über ein lokales Modell in Ollama (`klang.py`)
-- **Bilder zum Ansehen:** Zeitachse, Bildfolgen je Szene, Bilder um jeden Schnitt, Bewegungsspuren
-- **Versteckte Formen** (`bewegungsbild.py`): Schrift oder Bilder, die nur in der Bewegung oder im Flimmern von Rauschen stecken und in keinem Einzelbild zu sehen sind. Karten für Bewegungsrichtung, Stetigkeit und Flimmern; ein Urteil per Halbierungsprobe (zeigen beide Videohälften dasselbe?) und Sichtbarkeitsprüfung (ist die Fläche im Einzelbild unsichtbar?).
+## What it measures
 
-## Benutzen
+- **Cuts and rhythm:** scenes, cut intervals, a motion curve as the video's "pulse" (`anker.py`, `erleben.py`)
+- **Sound:** tempo (BPM), cuts on the beat, audio measurements, transcript with word timestamps (faster-whisper), and optionally a rough listening description from a local model in Ollama (`klang.py`)
+- **Images to look at:** timeline, frame strips per scene, frames around every cut, motion trails
+- **Hidden shapes** (`bewegungsbild.py`): text or images that exist only in the motion or flicker of noise and cannot be seen in any single frame. Maps for motion direction, steadiness and flicker; a verdict based on a split-half test (do both halves of the video show the same thing?) and a visibility check (is the area invisible in a single frame?).
+
+## Usage
 
 ```
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python erleben.py <Videodatei oder Link> --nur-anker
+.venv\Scripts\python erleben.py <video file or link> --nur-anker
 ```
 
-Am Ende stehen `bericht.md` und `zeitachse.png` im Ausgabeordner. Links von TikTok und Instagram lädt es mit `yt-dlp` (muss im PATH liegen), ebenso braucht es `ffmpeg`.
+The output folder then contains `bericht.md` (report) and `zeitachse.png` (timeline). TikTok and Instagram links are downloaded with `yt-dlp` (must be on the PATH); `ffmpeg` is required as well.
 
-Schalter: `--ohne-sprache`, `--ohne-klang`, `--ohne-verborgen`, `--song "Titel - Künstler"`.
+Options: `--ohne-sprache` (skip transcript), `--ohne-klang` (skip listening model), `--ohne-verborgen` (skip hidden-shape search), `--song "Title - Artist"`.
 
-Versteckte Formen einzeln: `python bewegungsbild.py <video> <ordner> [--ausschnitt x,y,b,h] [--von s] [--bis s] [--verlauf]`
+Hidden shapes on their own: `python bewegungsbild.py <video> <folder> [--ausschnitt x,y,w,h] [--von s] [--bis s] [--verlauf]`
 
-## A oder B
+## A or B
 
-Im Ordner `ab/` liegt ein kleines Programm, das Geschmack lernt: Zwei kurze Clips laufen nebeneinander, man wählt den besseren. Anleitung in [`ab/LIESMICH.md`](ab/LIESMICH.md). Entscheidungen, Clips und Quellvideos sind nicht im Repo.
+The `ab/` folder contains a small program that learns taste: two short clips play side by side and you pick the better one. Instructions (German) in [`ab/LIESMICH.md`](ab/LIESMICH.md). Decisions, clips and source videos are not part of the repository.
 
 ## Tests
 
@@ -37,12 +39,12 @@ Im Ordner `ab/` liegt ein kleines Programm, das Geschmack lernt: Zwei kurze Clip
 .venv\Scripts\python tests\test_stufen.py
 ```
 
-Die Rauschtests erzeugen ihre Videos selbst. Gemessene Treffer (Überdeckung der gefundenen mit der wahren Form): flächige Formen 0,88 bis 0,99; Schrift ab etwa 60 px sicher, 30 px 0,66 bis 0,81; Linien unter 10 px bei Bewegung um 0,6; Flimmern im Gegentakt geht verloren, wenn die Aufnahme weniger Bilder pro Sekunde hat als das Flimmern. An 37 normalen Reels kein Fehlalarm.
+The noise tests generate their own videos. Measured scores (overlap of the found shape with the true shape, intersection over union): solid shapes 0.88 to 0.99; text reliable from about 60 px letter height, 0.66 to 0.81 at 30 px; lines thinner than 10 px around 0.6 when hidden by motion; flicker in alternating phase is lost when the recording has fewer frames per second than the flicker. No false alarms on 37 ordinary short videos.
 
-## Grenzen
+## Limitations
 
-- Entwickelt und getestet unter Windows mit Python 3.10+.
-- Das Hilfsmodell (ohne `--nur-anker`) und die A-oder-B-Vektoren brauchen zusätzlich OpenVINO bzw. PyTorch und laden Modelle nach.
-- Hören kann das Programm nicht wirklich: Musik ist nur als Takt, Lautstärke und grobe Einordnung bekannt.
+- Developed and tested on Windows with Python 3.10+.
+- The helper model (without `--nur-anker`) and the A-or-B embeddings additionally need OpenVINO or PyTorch and download models.
+- The program cannot really listen: music is only known as tempo, loudness and a rough category.
 
-Lizenz: MIT
+License: MIT
