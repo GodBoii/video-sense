@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A oder B</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/web/stil.css">
+</head>
+<body data-szene="start">
+
+<a class="ueberspringen" href="#hauptteil">Zum Inhalt</a>
+
+<header class="kopf" aria-label="Kopfzeile">
+  <button class="marke" id="zumStart" type="button" aria-label="Zurück zum Start">A<i>/</i>B</button>
+  <div class="kopf-rechts">
+    <div class="kopf-bedienung" id="kopfBedienung" hidden>
+      <button type="button" class="kopf-knopf" id="tonSchalter" aria-pressed="false" aria-label="Ton an oder aus (Taste M)"><kbd>M</kbd><span id="tonText">Ton an</span></button>
+      <button type="button" class="kopf-knopf" id="pauseKnopf" aria-pressed="false" aria-label="Pause (Leertaste)"><kbd>␣</kbd><span id="pauseText">Pause</span></button>
+    </div>
+    <div class="stand" id="stand" aria-live="polite"></div>
+  </div>
+</header>
+
+<main id="hauptteil">
+
+  <!-- Szene 1: Start -->
+  <section class="szene szene-start" id="szeneStart" aria-labelledby="titel">
+    <h1 id="titel" class="riese"><span class="zeile">Was</span><span class="zeile"><em>packt</em></span><span class="zeile">dich?</span></h1>
+    <div class="start-rechts">
+      <p class="lead">Zwei Clips laufen nebeneinander. Du wählst den, der dich mehr packt. Aus vielen kleinen Entscheidungen lernt der Rechner deinen Geschmack.</p>
+      <div class="modi" role="group" aria-label="Modus wählen">
+        <button class="modus empfohlen" type="button" data-modus="gemischt"><span class="modus-name">Gemischt<span class="tag">empfohlen</span></span><span class="modus-info" id="infoGemischt">–</span></button>
+        <button class="modus" type="button" data-modus="clip"><span class="modus-name">Clip gegen Clip</span><span class="modus-info" id="infoClip">–</span></button>
+        <button class="modus" type="button" data-modus="satz"><span class="modus-name">Satz gegen Satz</span><span class="modus-info" id="infoSatz">–</span></button>
+      </div>
+      <div class="laenge" role="group" aria-label="Länge der Runde (nicht bei Gemischt)">
+        <span class="mono">Runde</span>
+        <button type="button" data-n="10" aria-pressed="false">10</button>
+        <button type="button" data-n="30" aria-pressed="true">30</button>
+        <button type="button" data-n="50" aria-pressed="false">50</button>
+        <span class="mono">Paare</span>
+      </div>
+      <p class="hinweis" id="startHinweis" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Szene 2: Spiel -->
+  <section class="szene szene-spiel" id="szeneSpiel" hidden aria-label="Entscheidung">
+    <div class="fortschritt" id="fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" aria-label="Fortschritt der Runde"></div>
+
+    <div class="buehne" id="buehneClip">
+      <button class="karte" id="karteA" type="button" data-seite="a" aria-label="Linker Clip gewinnt">
+        <video id="videoA" muted playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
+        <span class="ohne-ton" aria-hidden="true" hidden>ohne Ton</span>
+        <span class="buchstabe" aria-hidden="true">A</span>
+        <span class="deckel" aria-hidden="true"></span>
+      </button>
+      <button class="karte" id="karteB" type="button" data-seite="b" aria-label="Rechter Clip gewinnt">
+        <video id="videoB" muted playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
+        <span class="ohne-ton" aria-hidden="true" hidden>ohne Ton</span>
+        <span class="buchstabe" aria-hidden="true">B</span>
+        <span class="deckel" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="buehne buehne-satz" id="buehneSatz" hidden>
+      <div class="satz-clip"><video id="videoS" muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1"></video><span class="ohne-ton" id="ohneTonS" hidden>ohne Ton</span></div>
+      <div class="satz-texte">
+        <button class="text" id="textA" type="button" data-seite="a" aria-label="Linke Beschreibung passt besser">
+          <span class="buchstabe klein" aria-hidden="true">A</span><span class="satz-inhalt" id="satzA"></span><span class="deckel" aria-hidden="true"></span>
+        </button>
+        <button class="text" id="textB" type="button" data-seite="b" aria-label="Rechte Beschreibung passt besser">
+          <span class="buchstabe klein" aria-hidden="true">B</span><span class="satz-inhalt" id="satzB"></span><span class="deckel" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="leiste" aria-label="Bedienung">
+      <button type="button" class="taste" data-aktion="a"><kbd>←</kbd><span>links</span></button>
+      <button type="button" class="taste mitte" data-aktion="egal"><kbd>↓</kbd><span>beide egal</span></button>
+      <button type="button" class="taste zurueck" data-aktion="zurueck"><kbd>⌫</kbd><span>zurück</span></button>
+      <button type="button" class="taste" data-aktion="b"><span>rechts</span><kbd>→</kbd></button>
+    </nav>
+    <div class="pause-schleier" id="pauseSchleier" aria-hidden="true"><span class="pause-gross">Pause</span><span class="pause-klein">Pause – Leertaste zum Weitermachen</span></div>
+    <button type="button" class="ton-frei" id="tonFreigabe" hidden>Ton einschalten</button>
+  </section>
+
+  <!-- Szene 3: Ende -->
+  <section class="szene szene-ende" id="szeneEnde" hidden aria-labelledby="endeTitel">
+    <h2 id="endeTitel" class="riese riese-ende"><span class="zeile">Runde</span><span class="zeile"><em>geschafft.</em></span></h2>
+    <div class="ende-rechts">
+      <dl class="zahlen" id="zahlen"></dl>
+      <div class="lieblinge" id="lieblinge" aria-label="Clips, die am häufigsten gewonnen haben"></div>
+      <p class="lead klein" id="endeText"></p>
+      <div class="ende-knoepfe">
+        <button type="button" class="gross" id="nochmal">Noch eine Runde</button>
+        <button type="button" class="leise" id="zumStart2">Zum Start</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="meldung" id="meldung" role="alert" hidden></div>
+<div class="sr-nur" id="ansage" aria-live="assertive"></div>
+
+<script src="/web/app.js"></script>
+</body>
+</html>

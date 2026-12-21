@@ -1,0 +1,12 @@
+numpy
+scipy
+opencv-python-headless
+librosa
+soundfile
+matplotlib
+pillow
+requests
+scikit-learn
+faster-whisper
+# Nur fuer das Hilfsmodell (ohne --nur-anker) und die A-oder-B-Vektoren:
+# openvino, openvino-genai, torch, transformers

@@ -1,0 +1,28 @@
+# Nur Code ins Repo. Alles Persoenliche und alles Fremde bleibt lokal.
+.venv/
+__pycache__/
+*.pyc
+
+# Ausgaben (enthalten Bilder aus fremden Videos und eigene Bildschirmaufnahmen)
+ausgabe/
+tests/aus_*/
+
+# Modelle und Werkzeuge (gross, werden nachgeladen)
+modelle/
+werkzeuge/
+ab/modelle/
+
+# A-oder-B: persoenliche Daten und fremde Videos
+ab/entscheidungen.jsonl
+ab/geschmack.pkl
+ab/vektoren.npz
+ab/passung.json
+ab/clips.json
+ab/clips/
+ab/clips_ton/
+ab/quellen/
+ab/bildfolgen/
+ab/tontest/
+ab/saetze*.json
+!ab/saetze.beispiel.json
+profil/
