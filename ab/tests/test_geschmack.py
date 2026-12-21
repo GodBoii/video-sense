@@ -13,9 +13,21 @@ AB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(AB))
 import geschmack  # noqa: E402
 
-ids, X = geschmack.vektoren_lesen(AB / "vektoren.npz")
+import os  # noqa: E402
+
+# Echte Vektoren nur, wenn vorhanden (sie sind persoenlich und nicht im Repo).
+# Sonst, und mit VS_SYNTHETISCH=1, kuenstliche Vektoren mit niedrigrangiger Struktur wie bei echten Einbettungen.
+VEK = AB / "vektoren.npz"
+if os.environ.get("VS_SYNTHETISCH") == "1" or len(geschmack.vektoren_lesen(VEK)[0]) < 16:
+    _r = np.random.RandomState(7)
+    _X = _r.randn(80, 8) @ _r.randn(8, 96) + 0.3 * _r.randn(80, 96)
+    VEK = Path(tempfile.mkdtemp()) / "vektoren.npz"
+    np.savez(VEK, ids=np.array([f"clip{i:03d}" for i in range(80)]), matrix=_X.astype(np.float32))
+    print("Keine echten Vektoren gefunden: kuenstliche Vektoren werden benutzt.")
+
+ids, X = geschmack.vektoren_lesen(VEK)
 assert len(ids) >= 16, f"zu wenige Vektoren: {len(ids)}"
-print(f"{len(ids)} echte Vektoren, Laenge {X.shape[1]}")
+print(f"{len(ids)} Vektoren, Laenge {X.shape[1]}")
 
 
 def schreibe(pfad, gewinner_fn, n_paare, rausch, rng, mit_egal_und_zurueck=False):
@@ -48,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     regel = tmp / "regel.jsonl"
     schreibe(regel, lambda i, j: wert[i] > wert[j], 150, 0.10, rng, mit_egal_und_zurueck=True)
     m1 = tmp / "regel.pkl"
-    daten = geschmack.trainieren(regel, AB / "vektoren.npz", m1, ausgabe=False)
+    daten = geschmack.trainieren(regel, VEK, m1, ausgabe=False)
     q = daten["kreuzvalidierung"]["quote"]
     print(f"Versteckte Regel: kreuzvalidierte Trefferquote {q * 100:.1f} %")
     assert q >= 0.70, f"Trefferquote {q:.2f} unter 70 %"
@@ -65,7 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
     w_voll = Z @ rng.randn(X.shape[1])
     voll = tmp / "voll.jsonl"
     schreibe(voll, lambda i, j: w_voll[i] > w_voll[j], 150, 0.10, rng)
-    dv = geschmack.trainieren(voll, AB / "vektoren.npz", tmp / "v.pkl", ausgabe=False)
+    dv = geschmack.trainieren(voll, VEK, tmp / "v.pkl", ausgabe=False)
     print(f"Info: Zufallsrichtung im Vollraum: {dv['kreuzvalidierung']['quote'] * 100:.1f} %")
 
     # 2) Rein zufaellige Entscheidungen: Trefferquote nahe 50 % (kein Leck)
@@ -74,7 +86,7 @@ with tempfile.TemporaryDirectory() as tmp:
         r2 = np.random.RandomState(100 + s)
         zufall = tmp / f"zufall{s}.jsonl"
         schreibe(zufall, lambda i, j: r2.rand() < 0.5, 150, 0.0, r2)
-        d = geschmack.trainieren(zufall, AB / "vektoren.npz", tmp / "z.pkl", ausgabe=False)
+        d = geschmack.trainieren(zufall, VEK, tmp / "z.pkl", ausgabe=False)
         quoten.append(d["kreuzvalidierung"]["quote"])
     mq = float(np.mean(quoten))
     print(f"Zufall: Trefferquoten {[round(x * 100) for x in quoten]}, Mittel {mq * 100:.1f} %")
@@ -82,10 +94,10 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 3) naechste_paare: ohne und mit Modell
     leer = tmp / "leer.jsonl"
-    p0 = geschmack.naechste_paare(10, leer, AB / "vektoren.npz", tmp / "gibtsnicht.pkl", clip_ids=ids, seed=1)
+    p0 = geschmack.naechste_paare(10, leer, VEK, tmp / "gibtsnicht.pkl", clip_ids=ids, seed=1)
     assert len(p0) == 10 and all(a != b for a, b in p0)
     assert len({frozenset(p) for p in p0}) == 10, "Dubletten in Paaren"
-    p1 = geschmack.naechste_paare(10, regel, AB / "vektoren.npz", m1, clip_ids=ids, seed=1)
+    p1 = geschmack.naechste_paare(10, regel, VEK, m1, clip_ids=ids, seed=1)
     assert len(p1) == 10 and all(a in ids and b in ids for a, b in p1)
     # mit Modell sollen die Paare im Mittel naeher beieinander liegen (unsicherer) als zufaellige
     wd = dict(zip(ids, w))
@@ -95,7 +107,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert d_mod < np.mean(alle)
 
     # 4) rangliste
-    rl = geschmack.rangliste(AB / "vektoren.npz", m1, ausgabe=False)
+    rl = geschmack.rangliste(VEK, m1, ausgabe=False)
     assert len(rl) == len(ids) and rl[0][1] >= rl[-1][1]
 
 # 5) die echte Entscheidungsdatei wurde nicht angefasst
