@@ -6,12 +6,14 @@ import json
 import wave
 import subprocess
 
+import cv2
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HIER)
 sys.path.insert(0, PROJ)
 import anker  # noqa: E402
+from scripts.make_examples import demo_clip  # noqa: E402
 
 AUS = os.path.join(PROJ, "ausgabe", "_test_anker")
 W, H, FPS = 480, 270, 30
@@ -168,8 +170,36 @@ def bilder_pruefen(ordner, d):
     return fehlend
 
 
+def pruefe_kamerafluss():
+    # The demo has moving objects and hard cuts but no camera motion.
+    pfad = os.path.join(AUS, "demo_kamera.mp4")
+    demo_clip(pfad)
+    bilder, fps, _, _ = anker.lies_klein(pfad, None)
+    schnitte, _ = anker.erkenne_schnitte(bilder, fps)
+    grenzen = [0, *schnitte, len(bilder)]
+    bew = anker.berechne_bewegung(bilder, fps, list(zip(grenzen, grenzen[1:])))
+    arten, _ = anker.bestimme_kamera(bew)
+    pruefe("Beispielgrafik: Bewegung ohne Kamerafahrt",
+           set(arten) == {"stand"} and max(bew["energie"]) > 0, str(set(arten)))
+
+    # A real full-frame zoom must still be measured, in either direction.
+    rng = np.random.default_rng(7)
+    h, b = 72, 128
+    textur = rng.integers(0, 256, (h, b, 3), dtype=np.uint8)
+    for rate, richtung in [(0.012, "ein"), (-0.009, "aus")]:
+        frames = []
+        for i in range(30):
+            matrix = cv2.getRotationMatrix2D((b / 2, h / 2), 0, 1 + i * rate)
+            frames.append(cv2.warpAffine(textur, matrix, (b, h), borderMode=cv2.BORDER_REFLECT))
+        bew = anker.berechne_bewegung(np.stack(frames), 30, [(0, len(frames))])
+        arten, _ = anker.bestimme_kamera(bew)
+        pruefe("Ganzbild-Zoom: " + richtung,
+               set(arten) == {"zoom"} and np.all(np.sign(bew["zoom"]) == np.sign(rate)))
+
+
 def main():
     os.makedirs(AUS, exist_ok=True)
+    pruefe_kamerafluss()
     mit = os.path.join(AUS, "synth_mit_ton.mp4")
     ohne = os.path.join(AUS, "synth_ohne_ton.mp4")
     schreibe_video(mit, True)

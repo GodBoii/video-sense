@@ -156,7 +156,8 @@ def berechne_bewegung(klein, fps, szenen_fr):
     yy, xx = np.mgrid[0:h:2, 0:b:2]
     xc = (xx - b / 2.0).astype(np.float32).ravel() / lang
     yc = (yy - h / 2.0).astype(np.float32).ravel() / lang
-    nenner = float((xc ** 2 + yc ** 2).sum()) + 1e-9
+    radius2 = xc ** 2 + yc ** 2
+    radius2[radius2 == 0] = 1.0  # At the image centre the radial projection is zero.
     cache = {}
 
     def g(i):
@@ -194,8 +195,9 @@ def berechne_bewegung(klein, fps, szenen_fr):
         ty[k] = mv / lang / dt
         uu = (u[::2, ::2].ravel() - mu) / lang
         vv = (v[::2, ::2].ravel() - mv) / lang
-        a = float((uu * xc + vv * yc).sum()) / nenner
-        zoom[k] = a / dt
+        # A zoom expands or contracts the whole frame. Local foreground flow can
+        # dominate a sum (especially near the edges), but not the median radial rate.
+        zoom[k] = float(np.median((uu * xc + vv * yc) / radius2)) / dt
         gueltig[k] = True
     return {"energie": energie, "tx": tx, "ty": ty, "zoom": zoom, "gueltig": gueltig,
             "szene_von_bin": szene_von_bin, "nb": nb}
