@@ -8,6 +8,7 @@ on:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -29,6 +30,7 @@ jobs:
           python ab/tests/test_geschmack.py
       # These scripts print scores but have no pass/fail threshold yet:
       # the run only catches crashes. Adding thresholds is a welcome contribution.
+      # test_stufen.py is left out: it takes over an hour on GitHub runners. Run it locally.
       - name: Noise tests (crash check only)
         shell: bash
         run: |
@@ -36,4 +38,3 @@ jobs:
           python tests/test_bewegungsbild.py
           python tests/test_wechselbild.py
           python tests/test_wandern.py
-          python tests/test_stufen.py

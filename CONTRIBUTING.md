@@ -37,7 +37,7 @@ python tests/test_stufen.py
 python ab/tests/test_geschmack.py
 ```
 
-The same tests run automatically on every pull request. `test_anker.py` and `test_geschmack.py` check their results; the four noise tests print scores but only fail on a crash for now. Adding pass thresholds to them is a good contribution.
+Except for `test_stufen.py` (too slow for GitHub runners, please run it locally if you change `bewegungsbild.py`), the same tests run automatically on every pull request. `test_anker.py` and `test_geschmack.py` check their results; the noise tests print scores but only fail on a crash for now. Adding pass thresholds to them is a good contribution.
 
 ## Where things are
 
