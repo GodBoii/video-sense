@@ -4,6 +4,18 @@ Tools that let a language model (here: Claude) understand a video **as a whole**
 
 Code comments and the program's output are in German.
 
+## What you get
+
+A timeline of a generated 12-second test clip: four scenes with hard cuts, the motion curve and the loudness with the detected beat. The agent reads this together with frame strips and the written report.
+
+![Timeline of a generated test clip](docs/example-timeline.png)
+
+Text hidden in noise: every single frame is only noise, the word exists only in which pixels flicker. The flicker map makes it readable.
+
+![A single noise frame next to the flicker map showing the hidden word](docs/example-hidden-shape.png)
+
+All example images are made from videos that `scripts/make_examples.py` generates itself; rebuild them with `.venv/bin/python scripts/make_examples.py` (Windows: `.venv\Scripts\python scripts\make_examples.py`).
+
 ## Install as a skill
 
 video-sense ships as an [Agent Skill](https://agentskills.io) (`skills/video-sense/SKILL.md`), so an AI coding agent can measure and describe videos for you. Prerequisites: Python 3.9+, `ffmpeg` (required), `yt-dlp` (only for links), optionally Ollama with `lfm3-omni`.
@@ -25,7 +37,13 @@ ln -s ~/video-sense/skills/video-sense ~/.claude/skills/video-sense      # perso
 
 If you copy instead of link, keep the repository where it is and tell the agent its path; the skill finds the scripts at `<skill folder>/../..`.
 
-**Other tools** (OpenAI Codex, GitHub Copilot, Cursor and others that read the open SKILL.md format): clone the repository and point the tool's skills folder at `skills/video-sense`, for example `~/.agents/skills/` or `.agents/skills/` (Codex), `.github/skills/` or `~/.copilot/skills/` (Copilot), `.cursor/skills/` (Cursor). Check your tool's documentation for the current path.
+**Other tools** that read the open SKILL.md format: clone the repository and link or copy `skills/video-sense` into the tool's skills folder. `~/.agents/skills/` is read by OpenAI Codex, GitHub Copilot and Cursor alike, so that is the simplest choice. Tool-specific folders, as documented on 22 Dec 2026:
+
+| Tool | Project | Personal |
+|---|---|---|
+| OpenAI Codex ([docs](https://learn.chatgpt.com/docs/build-skills)) | `.agents/skills/` (from the working directory up to the repo root) | `~/.agents/skills/` |
+| GitHub Copilot ([docs](https://docs.github.com/en/copilot/concepts/customizations/agent-skills)) | `.github/skills/`, `.claude/skills/` or `.agents/skills/` | `~/.copilot/skills/` or `~/.agents/skills/` |
+| Cursor ([docs](https://cursor.com/docs/skills)) | `.agents/skills/` or `.cursor/skills/` | `~/.agents/skills/` or `~/.cursor/skills/` |
 
 **Setup (once, any of the routes)**
 
