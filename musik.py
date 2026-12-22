@@ -22,7 +22,8 @@ MAX_DAUER_S = 300           # laengere Tonspuren: nur die ersten 5 Minuten (Lauf
 MIN_DAUER_S = 5.0           # kuerzer: keine Musikanalyse
 STUMM_SCHWELLE = 0.003      # groesster Betrag im Signal darunter: praktisch kein Ton (wie tonbild.py)
 KURZ_S = 30.0               # unter dieser Dauer ist Tonart/Akkord besonders unsicher
-GRENZ_TOL_S = 0.25          # Schnitt "an der Grenze", wenn naeher als 0,25 s
+GRENZ_TOL_S = 0.25          # Schnitt "an der Grenze": naeher als ein Schlag + 0,1 s (Grenzen rasten auf Schlaege ein), mind. 0,25 s ...
+GRENZ_TOL_MAX_S = 0.75      # ... und hoechstens 0,75 s; der Zufallsvergleich rechnet mit derselben Toleranz
 N_ZUFALL = 300              # zyklische Verschiebungen
 MIN_SHIFT_S = 1.0
 MIN_SCHNITTE = 6            # darunter: zu wenig Daten
@@ -48,7 +49,7 @@ KORR_Z = 3.0                # ... und z >= 3 gegen zyklisch verschobene Kurve
 
 
 def schwellen_text():
-    return ("Schnitte an Grenzen: >= 30 % der Schnitte (mind. 2) innerhalb 0,25 s, mind. 25 Punkte ueber Zufall und z >= 3; "
+    return ("Schnitte an Grenzen: >= 30 % der Schnitte (mind. 2) innerhalb eines Schlags + 0,1 s (0,25 bis 0,75 s), mind. 25 Punkte ueber Zufall und z >= 3; "
             "sonst kein klarer Zusammenhang; unter 6 Schnitten oder 3 Abschnitten zu wenig Daten")
 
 
@@ -172,6 +173,10 @@ def _kompakt(b, dauer, sprache):
 
 
 # ---------------------------------------------------------------- Vergleich
+def _toleranz(bpm):
+    return float(np.clip(60.0 / bpm + 0.1, GRENZ_TOL_S, GRENZ_TOL_MAX_S)) if bpm else GRENZ_TOL_S
+
+
 def _an_grenze(schnitte, grenzen, tol=GRENZ_TOL_S):
     s = np.asarray(schnitte, float)
     if len(s) == 0 or len(grenzen) == 0:
@@ -218,6 +223,7 @@ def vergleiche(musik, schnitte, energie, hz, dauer, seed=0):
     # --- Schnitte an Abschnittsgrenzen gegen Zufall
     grenzen = [a["start"] for a in ab[1:] if a["start"] < T - GRENZ_TOL_S]
     n_s = len(schnitte)
+    tol = _toleranz(musik.get("tempo_bpm"))
     g = {"schnitte": n_s, "grenzen": len(grenzen), "treffer": None, "anteil": None, "zufall_anteil": None, "z": None,
          "einschaetzung": "zu wenig Daten", "grund": None}
     res["grenzen"] = g
@@ -228,17 +234,17 @@ def vergleiche(musik, schnitte, energie, hz, dauer, seed=0):
     elif T < 2 * MIN_SHIFT_S + 1.0:
         g["grund"] = "Video zu kurz"
     else:
-        tr = _an_grenze(schnitte, grenzen)
+        tr = _an_grenze(schnitte, grenzen, tol)
         anteil = float(tr.mean())
         rng = np.random.RandomState(seed)
         s_arr = np.asarray(schnitte)
-        qs = np.array([float(_an_grenze(np.mod(s_arr + rng.uniform(MIN_SHIFT_S, T - MIN_SHIFT_S), T), grenzen).mean())
+        qs = np.array([float(_an_grenze(np.mod(s_arr + rng.uniform(MIN_SHIFT_S, T - MIN_SHIFT_S), T), grenzen, tol).mean())
                        for _ in range(N_ZUFALL)])
         zuf, sd = float(qs.mean()), float(qs.std())
         z = (anteil - zuf) / max(sd, 0.02)
         d = anteil - zuf
         g.update({"treffer": int(tr.sum()), "anteil": _r(anteil, 3), "zufall_anteil": _r(zuf, 3), "z": _r(z),
-                  "toleranz_s": GRENZ_TOL_S})
+                  "toleranz_s": _r(tol)})
         if tr.sum() >= 2 and anteil >= GRENZ_ANTEIL and d >= GRENZ_D and z >= GRENZ_Z:
             g["einschaetzung"] = "bezogen"
         else:
