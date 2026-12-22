@@ -30,6 +30,7 @@ The tests generate their own videos, so you need no test files.
 
 ```bash
 python tests/test_anker.py
+python tests/test_musik.py
 python tests/test_bewegungsbild.py
 python tests/test_wechselbild.py
 python tests/test_wandern.py
@@ -37,7 +38,7 @@ python tests/test_stufen.py
 python ab/tests/test_geschmack.py
 ```
 
-Except for `test_stufen.py` (too slow for GitHub runners, please run it locally if you change `bewegungsbild.py`), the same tests run automatically on every pull request. `test_anker.py` and `test_geschmack.py` check their results; the noise tests print scores but only fail on a crash for now. Adding pass thresholds to them is a good contribution.
+Except for `test_stufen.py` (too slow for GitHub runners, please run it locally if you change `bewegungsbild.py`), the same tests run automatically on every pull request. `test_anker.py`, `test_musik.py` and `test_geschmack.py` check their results; the noise tests print scores but only fail on a crash for now. Adding pass thresholds to them is a good contribution.
 
 ## Where things are
 
@@ -46,6 +47,7 @@ Except for `test_stufen.py` (too slow for GitHub runners, please run it locally 
 | `erleben.py` | Entry point: runs all steps and writes `bericht.md` |
 | `anker.py` | Scenes, cuts, motion curve, beat, timeline image |
 | `klang.py`, `tonbild.py` | Audio measurements and the optional listening model |
+| `musik.py`, `hoerbild/` | Music analysis (sections, key, mood) and its comparison with cuts and motion; `hoerbild/` is the analysis core of [Hoerbild](https://github.com/clean09/hoerbild) |
 | `bewegungsbild.py` | Finds shapes hidden in the motion or flicker of noise |
 | `strom.py`, `saetze.py` | Optional helper model that describes scenes |
 | `ab/` | The "A or B" taste-learning app |

@@ -58,6 +58,7 @@ python scripts/run.py <video file or link> --nur-anker
 
 - **Cuts and rhythm:** scenes, cut intervals, a motion curve as the video's "pulse" (`anker.py`, `erleben.py`)
 - **Sound:** tempo (BPM), cuts on the beat, audio measurements, transcript with word timestamps (faster-whisper), and optionally a rough listening description from a local model in Ollama (`klang.py`)
+- **Music** (`musik.py`, on by default when the video has sound): song sections with times, loudest section, loudness course, key (always with its uncertainty), mood and vocal share, taken from the analysis core of [Hoerbild](https://github.com/clean09/hoerbild) (`hoerbild/`, MIT, no new dependencies, about 5 to 20 s extra per video). It is then compared with the picture: cuts and motion per section, how many cuts sit within 0.25 s of a section boundary versus what chance gives (cuts shifted around the video, as in `tonbild.py`), and whether the motion peak falls into the loudest section. It only states what it measured: without a gap to chance the report says "no clear relation", with fewer than 6 cuts or 3 sections "too little data". If the sound is mostly speech or noise (transcript covers half the video, no clear pulse), the music statements are marked unreliable and the comparison is skipped.
 - **Images to look at:** timeline, frame strips per scene, frames around every cut, motion trails
 - **Hidden shapes** (`bewegungsbild.py`): text or images that exist only in the motion or flicker of noise and cannot be seen in any single frame. Maps for motion direction, steadiness and flicker; a verdict based on a split-half test (do both halves of the video show the same thing?) and a visibility check (is the area invisible in a single frame?).
 
@@ -71,7 +72,7 @@ python -m venv .venv
 
 The output folder then contains `bericht.md` (report) and `zeitachse.png` (timeline). TikTok and Instagram links are downloaded with `yt-dlp` (must be on the PATH); `ffmpeg` is required as well.
 
-Options: `--ohne-sprache` (skip transcript), `--ohne-klang` (skip listening model), `--ohne-verborgen` (skip hidden-shape search), `--song "Title - Artist"`.
+Options: `--ohne-sprache` (skip transcript), `--ohne-klang` (skip listening model), `--ohne-verborgen` (skip hidden-shape search), `--ohne-musik` or `--no-music` (skip the music analysis and the picture-sound comparison), `--song "Title - Artist"`.
 
 Hidden shapes on their own: `python bewegungsbild.py <video> <folder> [--ausschnitt x,y,w,h] [--von s] [--bis s] [--verlauf]`
 
@@ -83,6 +84,7 @@ The `ab/` folder contains a small program that learns taste: two short clips pla
 
 ```
 .venv\Scripts\python tests\test_anker.py
+.venv\Scripts\python tests\test_musik.py
 .venv\Scripts\python tests\test_bewegungsbild.py
 .venv\Scripts\python tests\test_wechselbild.py
 .venv\Scripts\python tests\test_wandern.py
@@ -95,6 +97,7 @@ The noise tests generate their own videos. Measured scores (overlap of the found
 
 - Developed and tested on Windows with Python 3.10+. macOS and Linux are expected to work but have had less testing.
 - The helper model (without `--nur-anker`) and the A-or-B embeddings additionally need OpenVINO or PyTorch and download models.
-- The program cannot really listen: music is only known as tempo, loudness and a rough category.
+- The program cannot really listen: music is only known as tempo, loudness, sections and a rough category.
+- Music analysis limits: section boundaries are accurate to about one beat, so the 0.25 s window catches only some true boundaries. Key and chords are rough estimates and unreliable on clips under 30 s, over speech or over percussion. Mood is estimated from sound alone. Only the first 5 minutes of the sound are analysed. Switch it off with `--ohne-musik` (`--no-music`).
 
 License: MIT

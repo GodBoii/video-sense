@@ -1,6 +1,6 @@
 """Video erleben: ein Befehl von der Datei oder URL bis zum Bericht.
 
-  python erleben.py <video-oder-url> [--frage "..."] [--ausgabe ordner] [--ohne-sprache] [--ohne-klang] [--nur-anker] [--ohne-verborgen]
+  python erleben.py <video-oder-url> [--frage "..."] [--ausgabe ordner] [--ohne-sprache] [--ohne-klang] [--ohne-musik] [--nur-anker] [--ohne-verborgen]
 
 Ablauf: (URL laden) -> Anker messen (anker.py) -> Erlebnisstrom (strom.py) -> bericht.md
 """
@@ -148,6 +148,17 @@ def passung_zeilen(ton):
         else:
             z.append("- Gehoert: nichts (Hoer-Modell aus oder nicht erreichbar)")
     return z
+
+
+def musik_zeilen(ton):
+    """Abschnitt 'Musik' im Bericht (musik.py). Fehlt der Ton oder ist die Analyse aus, steht nur der Hinweis."""
+    if not ton or "musik_hinweis" not in ton:
+        return []
+    try:
+        import musik
+        return musik.bericht_zeilen(ton.get("musik"), ton.get("musik_hinweis"))
+    except Exception as e:
+        return [f"- Musik: Darstellung fehlgeschlagen ({e})"]
 
 
 def tonbild_schwellen():
@@ -302,6 +313,7 @@ def schreibe_bericht(video, ordner, anker, strom, frage):
             z.append("- Ton: Tonspur vorhanden, aber stumm oder ohne erkennbaren Beat"
                      + (f". {ton['energie_verlauf']}" if ton.get("energie_verlauf") else ""))
         z += passung_zeilen(ton)
+        z += musik_zeilen(ton)
         gesagt = " ".join(s["text"].strip() for s in ton.get("sprache", []))
         z.append(f"- Sprache ({ton.get('sprache_sprache') or '?'}): {gesagt}" if gesagt else "- Sprache: keine erkannt")
     else:
@@ -368,6 +380,8 @@ def main():
     p.add_argument("--ausgabe", help="Ausgabeordner (Standard: ausgabe/<name>)")
     p.add_argument("--ohne-sprache", action="store_true", help="kein Transkript (schneller)")
     p.add_argument("--ohne-klang", action="store_true", help="kein Hoer-Modell (LFM3-Omni in Ollama), nur Klang-Messwerte")
+    p.add_argument("--ohne-musik", "--no-music", dest="ohne_musik", action="store_true",
+                   help="keine Musikanalyse und kein Vergleich von Bild und Musik (spart etwa 5-20 s)")
     p.add_argument("--ohne-verborgen", action="store_true", help="nicht nach versteckten Formen (Bewegung/Flimmern) suchen")
     p.add_argument("--nur-anker", action="store_true", help="nur messen, kein Videomodell")
     p.add_argument("--song", help='Song von Hand angeben, z. B. "RALLY FUNKED - VYNXCIUZ" (wenn die Plattform ihn nicht liefert)')
@@ -392,7 +406,7 @@ def main():
 
     from anker import analysiere
     print("Messe Schnitte, Bewegung, Farbe und Ton ...")
-    anker = analysiere(str(video), str(ordner), sprache=not a.ohne_sprache, klang=not a.ohne_klang)
+    anker = analysiere(str(video), str(ordner), sprache=not a.ohne_sprache, klang=not a.ohne_klang, musik=not a.ohne_musik)
     if anker is None:
         anker = json.loads((ordner / "anker.json").read_text(encoding="utf-8"))
     print(f"Anker fertig nach {time.time() - t0:.0f} s")

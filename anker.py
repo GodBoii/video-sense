@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """anker.py - gemessene Fakten (Anker) und Bilder zu einem Video.
 
-Aufruf:  python anker.py <video> <ausgabeordner> [--ohne-sprache] [--ohne-klang]
-Import:  from anker import analysiere; d = analysiere(video, ausgabeordner, sprache=True, klang=True)
+Aufruf:  python anker.py <video> <ausgabeordner> [--ohne-sprache] [--ohne-klang] [--ohne-musik|--no-music]
+Import:  from anker import analysiere; d = analysiere(video, ausgabeordner, sprache=True, klang=True, musik=True)
 
 Schreibt anker.json, zeitachse.png, streifen/, uebergaenge/, spuren/ in den Ausgabeordner.
 """
@@ -368,7 +368,7 @@ def farben_szene(klein, a, b):
 # ----------------------------------------------------------------------------
 # Ton
 # ----------------------------------------------------------------------------
-def analysiere_ton(video, schnitte, dauer, sprache, zeitgeber, bild=None, klang=True):
+def analysiere_ton(video, schnitte, dauer, sprache, zeitgeber, bild=None, klang=True, bewegung=None, musik=True):
     import librosa
     tmp = tempfile.mkdtemp(prefix="anker_")
     wav = os.path.join(tmp, "ton.wav")
@@ -416,6 +416,16 @@ def analysiere_ton(video, schnitte, dauer, sprache, zeitgeber, bild=None, klang=
             klang_feld = klang_modul.beschreibe(y, sr, nz, dauer, mit_modell=klang)
         except Exception as e:
             print("Warnung: Klangbeschreibung fehlgeschlagen: %s" % e, file=sys.stderr)
+        # Musik (musik.py, Analyse-Kern aus hoerbild/) und Vergleich mit Schnitten und Bewegung; bricht nie ab
+        musik_feld, musik_hinweis = None, "aus (--ohne-musik)"
+        if musik:
+            try:
+                import musik as musik_modul
+                musik_feld, musik_hinweis = musik_modul.analysiere(
+                    wav, schnitte, bewegung, HZ, dauer, sprache_liste if sprache else None)
+            except Exception as e:
+                print("Warnung: Musikanalyse fehlgeschlagen: %s" % e, file=sys.stderr)
+                musik_feld, musik_hinweis = None, "Musikanalyse fehlgeschlagen"
         return {
             "tempo_bpm": r(tempo, 1) if tempo else None,
             "beats": [r(t, 2) for t in beats],
@@ -427,6 +437,8 @@ def analysiere_ton(video, schnitte, dauer, sprache, zeitgeber, bild=None, klang=
             "woerter": woerter,
             "bild_ton": bild_ton,
             "klang": klang_feld,
+            "musik": musik_feld,
+            "musik_hinweis": musik_hinweis,
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -680,7 +692,7 @@ def zeichne_zeitachse(pfad, d, mitte_thumbs, kamera_art):
 # ----------------------------------------------------------------------------
 # Hauptfunktion
 # ----------------------------------------------------------------------------
-def analysiere(video, ausgabeordner, sprache=True, klang=True):
+def analysiere(video, ausgabeordner, sprache=True, klang=True, musik=True):
     t0 = time.time()
     if not video or not os.path.isfile(video):
         raise FileNotFoundError("Videodatei nicht gefunden: %s" % video)
@@ -760,7 +772,8 @@ def analysiere(video, ausgabeordner, sprache=True, klang=True):
                 bild = tonbild.bild_ereignisse(klein, fps)
             except Exception as e:
                 print("Warnung: Bild-Ereignisse nicht berechenbar: %s" % e, file=sys.stderr)
-            ton = analysiere_ton(video, [c / fps for c in cuts], dauer, sprache, None, bild=bild, klang=klang)
+            ton = analysiere_ton(video, [c / fps for c in cuts], dauer, sprache, None, bild=bild, klang=klang,
+                                 bewegung=energie, musik=musik)
         except Exception as e:
             print("Warnung: Tonanalyse fehlgeschlagen: %s" % e, file=sys.stderr)
             ton = None
@@ -876,10 +889,11 @@ def main(argv):
     args = [a for a in argv[1:] if not a.startswith("--")]
     sprache = "--ohne-sprache" not in argv
     if len(args) != 2:
-        print("Aufruf: python anker.py <video> <ausgabeordner> [--ohne-sprache] [--ohne-klang]", file=sys.stderr)
+        print("Aufruf: python anker.py <video> <ausgabeordner> [--ohne-sprache] [--ohne-klang] [--ohne-musik|--no-music]", file=sys.stderr)
         return 2
     try:
-        d = analysiere(args[0], args[1], sprache=sprache, klang="--ohne-klang" not in argv)
+        d = analysiere(args[0], args[1], sprache=sprache, klang="--ohne-klang" not in argv,
+                      musik="--ohne-musik" not in argv and "--no-music" not in argv)
     except FileNotFoundError as e:
         print("Fehler: %s" % e, file=sys.stderr)
         return 1
