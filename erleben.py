@@ -15,6 +15,8 @@ import sys
 import time
 from pathlib import Path
 
+from scripts.setup import ffmpeg_problem
+
 PROJEKT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJEKT))
 
@@ -393,6 +395,9 @@ def main():
     p.add_argument("--nur-anker", action="store_true", help="nur messen, kein Videomodell")
     p.add_argument("--song", help='Song von Hand angeben, z. B. "RALLY FUNKED - VYNXCIUZ" (wenn die Plattform ihn nicht liefert)')
     a = p.parse_args()
+    problem = ffmpeg_problem()
+    if problem:
+        sys.exit(problem)
 
     t0 = time.time()
     video, ordner = hole_video(a.quelle, Path(os.environ.get("VIDEO_SENSE_OUT") or PROJEKT / "ausgabe"))

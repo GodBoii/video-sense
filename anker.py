@@ -18,6 +18,8 @@ import tempfile
 import numpy as np
 import cv2
 
+from scripts.setup import ffmpeg_problem
+
 HZ = 10                  # Abtastrate der Kurven
 KLEIN = 128              # lange Seite der Analysebilder
 MITTEL = 320             # lange Seite der Bilder fuer die Ausgabe
@@ -923,6 +925,10 @@ def main(argv):
     if len(args) != 2:
         print("Aufruf: python anker.py <video> <ausgabeordner> [--ohne-sprache] [--ohne-klang] [--ohne-musik|--no-music]", file=sys.stderr)
         return 2
+    problem = ffmpeg_problem()
+    if problem:
+        print(problem, file=sys.stderr)
+        return 1
     try:
         d = analysiere(args[0], args[1], sprache=sprache, klang="--ohne-klang" not in argv,
                       musik="--ohne-musik" not in argv and "--no-music" not in argv)

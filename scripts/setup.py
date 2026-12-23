@@ -20,6 +20,16 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME_VENV = Path.home() / ".video-sense" / "venv"
 
 
+def ffmpeg_problem():
+    """Return an actionable message if either required media tool is not on PATH."""
+    missing = [tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool) is None]
+    if not missing:
+        return None
+    return ("Nicht im PATH / not on PATH: %s.\n"
+            "Windows: winget install Gyan.FFmpeg   macOS: brew install ffmpeg   Linux: sudo apt install ffmpeg"
+            % ", ".join(missing))
+
+
 def venv_python(venv):
     return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
@@ -57,11 +67,11 @@ def main():
     print("\nPython environment OK: %s" % py)
 
     print("\nExternal tools:")
-    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
-        print("  [ok]      ffmpeg / ffprobe")
+    problem = ffmpeg_problem()
+    if problem:
+        print("  [MISSING] " + problem)
     else:
-        print("  [MISSING] ffmpeg + ffprobe (required: sound analysis and video probing)")
-        print("            Windows: winget install Gyan.FFmpeg   macOS: brew install ffmpeg   Linux: sudo apt install ffmpeg")
+        print("  [ok]      ffmpeg / ffprobe")
     if shutil.which("yt-dlp"):
         print("  [ok]      yt-dlp (links work)")
     else:

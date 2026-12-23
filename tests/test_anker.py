@@ -5,6 +5,9 @@ import sys
 import json
 import wave
 import subprocess
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -15,6 +18,7 @@ PROJ = os.path.dirname(HIER)
 sys.path.insert(0, PROJ)
 import anker  # noqa: E402
 from scripts.make_examples import demo_clip  # noqa: E402
+from scripts.setup import ffmpeg_problem  # noqa: E402
 
 AUS = os.path.join(PROJ, "ausgabe", "_test_anker")
 W, H, FPS = 480, 270, 30
@@ -171,6 +175,27 @@ def bilder_pruefen(ordner, d):
     return fehlend
 
 
+def pruefe_ffmpeg_start(video):
+    tools = ("ffmpeg", "ffprobe")
+    for missing in ((), ("ffmpeg",), ("ffprobe",), tools):
+        with patch("shutil.which", side_effect=lambda tool: None if tool in missing else tool):
+            problem = ffmpeg_problem()
+        first_line = problem.splitlines()[0] if problem else ""
+        pruefe("Fehlende Werkzeuge: %s" % (", ".join(missing) or "keine"),
+               bool(problem) == bool(missing) and all((tool in first_line) == (tool in missing) for tool in tools))
+
+    # Exercise both real entry points, not just the helper, against a video with audio.
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, PATH=tmp)
+        for script in ("erleben.py", "anker.py"):
+            out = Path(tmp) / script[:-3]
+            args = [video, "--ausgabe", str(out), "--nur-anker"] if script == "erleben.py" else [video, str(out)]
+            proc = subprocess.run([sys.executable, os.path.join(PROJ, script), *args],
+                                  env=env, capture_output=True, text=True)
+            pruefe(script + ": Abbruch ohne Ausgabe", proc.returncode != 0 and not out.exists()
+                   and all(tool in proc.stderr for tool in tools) and "install" in proc.stderr, proc.stderr.strip())
+
+
 def pruefe_kamerafluss():
     # The demo has moving objects and hard cuts but no camera motion.
     pfad = os.path.join(AUS, "demo_kamera.mp4")
@@ -205,6 +230,7 @@ def main():
     ohne = os.path.join(AUS, "synth_ohne_ton.mp4")
     schreibe_video(mit, True)
     schreibe_video(ohne, False)
+    pruefe_ffmpeg_start(mit)
 
     out1 = os.path.join(AUS, "synth_mit_ton")
     d = anker.analysiere(mit, out1, sprache=False, klang=False)
